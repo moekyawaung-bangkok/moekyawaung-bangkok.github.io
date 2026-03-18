@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Moe Kyaw Aung · Android Developer · Bangkok</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Space+Mono:wght@400;700&family=Noto+Sans+Myanmar&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --c1: #00f5ff;
+    --c2: #ff00aa;
+    --c3: #7c3aed;
+    --c4: #f59e0b;
+    --c5: #10b981;
+    --bg: #030712;
+    --glass: rgba(255,255,255,0.04);
+    --border: rgba(255,255,255,0.08);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: #e2e8f0;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* ── CUSTOM CURSOR ── */
+  #cursor {
+    position: fixed; z-index: 9999;
+    width: 12px; height: 12px;
+    background: var(--c1);
+    border-radius: 50%;
+    pointer-events: none;
+    transform: translate(-50%,-50%);
+    transition: transform .1s, width .3s, height .3s, background .3s;
+    mix-blend-mode: screen;
+  }
+  #cursor-ring {
+    position: fixed; z-index: 9998;
+    width: 40px; height: 40px;
+    border: 1.5px solid var(--c1);
+    border-radius: 50%;
+    pointer-events: none;
+    transform: translate(-50%,-50%);
+    transition: transform .15s ease-out, width .3s, height .3s, border-color .3s;
+    opacity: .5;
+  }
+
+  /* ── CANVAS BG ── */
+  #bg-canvas {
+    position: fixed; inset: 0; z-index: 0;
+    width: 100%; height: 100%;
+  }
+
+  /* ── AURORA OVERLAY ── */
+  .aurora {
+    position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background:
+      radial-gradient(ellipse 80% 50% at 20% 0%, rgba(0,245,255,.07) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 10%, rgba(255,0,170,.06) 0%, transparent 60%),
+      radial-gradient(ellipse 70% 60% at 50% 100%, rgba(124,58,237,.08) 0%, transparent 60%);
+    animation: auroraShift 12s ease-in-out infinite alternate;
+  }
+  @keyframes auroraShift {
+    0%   { filter: hue-rotate(0deg) brightness(1); }
+    50%  { filter: hue-rotate(30deg) brightness(1.1); }
+    100% { filter: hue-rotate(-20deg) brightness(.95); }
+  }
+
+  /* ── GRAIN ── */
+  body::after {
+    content: '';
+    position: fixed; inset: 0; z-index: 2;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E");
+    opacity: .4;
+  }
+
+  /* ── LAYOUT ── */
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 10; }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    padding: 20px 40px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(3,7,18,.7);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-logo {
+    font-family: 'Space Mono', monospace;
+    font-size: .8rem;
+    color: var(--c1);
+    letter-spacing: .3em;
+    text-transform: uppercase;
+  }
+  .nav-links { display: flex; gap: 32px; list-style: none; }
+  .nav-links a {
+    font-size: .75rem; letter-spacing: .15em; text-transform: uppercase;
+    color: rgba(255,255,255,.5); text-decoration: none;
+    transition: color .3s;
+    position: relative;
+  }
+  .nav-links a::after {
+    content: ''; position: absolute; bottom: -4px; left: 0; right: 0;
+    height: 1px; background: var(--c1);
+    transform: scaleX(0); transition: transform .3s;
+  }
+  .nav-links a:hover { color: var(--c1); }
+  .nav-links a:hover::after { transform: scaleX(1); }
+
+  /* ── HERO ── */
+  .hero {
+    min-height: 100vh;
+    display: flex; align-items: center;
+    padding: 120px 0 80px;
+  }
+  .hero-inner { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center; }
+
+  .hero-tag {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: 'Space Mono', monospace;
+    font-size: .7rem; letter-spacing: .2em; text-transform: uppercase;
+    color: var(--c1);
+    margin-bottom: 24px;
+  }
+  .hero-tag::before {
+    content: '';
+    width: 6px; height: 6px; background: var(--c1);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { box-shadow: 0 0 0 0 rgba(0,245,255,.5); }
+    50% { box-shadow: 0 0 0 8px rgba(0,245,255,0); }
+  }
+
+  .hero-name {
+    font-size: clamp(3rem, 6vw, 5.5rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -.02em;
+    margin-bottom: 16px;
+  }
+  .hero-name .line1 { display: block; color: #fff; }
+  .hero-name .line2 {
+    display: block;
+    background: linear-gradient(135deg, var(--c1) 0%, var(--c2) 50%, var(--c3) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: gradShift 4s linear infinite;
+    background-size: 200%;
+  }
+  @keyframes gradShift {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  .hero-sub {
+    font-family: 'Space Mono', monospace;
+    font-size: .85rem; color: rgba(255,255,255,.4);
+    margin-bottom: 8px; letter-spacing: .05em;
+  }
+  .hero-desc {
+    font-size: 1.1rem; color: rgba(255,255,255,.6);
+    line-height: 1.7; margin-bottom: 40px; max-width: 440px;
+  }
+
+  .hero-stats {
+    display: flex; gap: 40px; margin-bottom: 40px;
+  }
+  .stat-item { text-align: left; }
+  .stat-num {
+    font-size: 2.5rem; font-weight: 800;
+    background: linear-gradient(135deg, var(--c1), var(--c2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+  }
+  .stat-label {
+    font-size: .7rem; letter-spacing: .15em; text-transform: uppercase;
+    color: rgba(255,255,255,.35); font-family: 'Space Mono', monospace;
+    margin-top: 4px;
+  }
+
+  .hero-cta { display: flex; gap: 16px; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 14px 28px;
+    font-family: 'Space Mono', monospace;
+    font-size: .75rem; letter-spacing: .1em; text-transform: uppercase;
+    border-radius: 4px;
+    text-decoration: none;
+    transition: all .3s;
+    position: relative; overflow: hidden;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--c1), var(--c3));
+    color: #000; font-weight: 700;
+  }
+  .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 20px 40px rgba(0,245,255,.2); }
+  .btn-secondary {
+    border: 1px solid var(--border);
+    background: var(--glass);
+    color: rgba(255,255,255,.7);
+    backdrop-filter: blur(10px);
+  }
+  .btn-secondary:hover { border-color: var(--c1); color: var(--c1); transform: translateY(-3px); }
+
+  /* ── AVATAR 4D SPHERE ── */
+  .hero-visual { display: flex; justify-content: center; align-items: center; }
+  .avatar-wrap {
+    position: relative;
+    width: 340px; height: 340px;
+  }
+  .avatar-ring {
+    position: absolute; inset: -20px;
+    border-radius: 50%;
+    border: 1px solid transparent;
+    background: conic-gradient(from 0deg, var(--c1), var(--c2), var(--c3), var(--c4), var(--c5), var(--c1)) border-box;
+    -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: destination-out;
+    mask-composite: exclude;
+    animation: rotateSpin 6s linear infinite;
+  }
+  @keyframes rotateSpin { to { transform: rotate(360deg); } }
+  .avatar-ring2 {
+    position: absolute; inset: -40px;
+    border-radius: 50%;
+    border: 1px dashed rgba(0,245,255,.2);
+    animation: rotateSpin 12s linear infinite reverse;
+  }
+  .avatar-ring3 {
+    position: absolute; inset: -65px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,0,170,.1);
+    animation: rotateSpin 20s linear infinite;
+  }
+  .avatar-img {
+    width: 100%; height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    filter: saturate(1.2) contrast(1.05);
+    box-shadow: 0 0 60px rgba(0,245,255,.15), 0 0 120px rgba(255,0,170,.1);
+  }
+  .avatar-badge {
+    position: absolute; bottom: 10px; right: -10px;
+    background: linear-gradient(135deg, var(--c4), #ef4444);
+    border-radius: 999px;
+    padding: 6px 16px;
+    font-family: 'Space Mono', monospace;
+    font-size: .65rem; letter-spacing: .1em; text-transform: uppercase;
+    color: #fff; font-weight: 700;
+    box-shadow: 0 8px 24px rgba(245,158,11,.3);
+    animation: float 3s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  /* ── SECTION ── */
+  section { padding: 100px 0; }
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: .7rem; letter-spacing: .3em; text-transform: uppercase;
+    color: var(--c1); margin-bottom: 12px;
+  }
+  .section-title {
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 800; letter-spacing: -.02em;
+    color: #fff; margin-bottom: 60px;
+  }
+  .section-title span {
+    background: linear-gradient(135deg, var(--c2), var(--c3));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* ── TECH STACK ── */
+  .tech-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
+  }
+  .tech-card {
+    background: var(--glass);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 16px;
+    text-align: center;
+    transition: all .3s;
+    cursor: default;
+    position: relative; overflow: hidden;
+  }
+  .tech-card::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, transparent, var(--card-accent, rgba(0,245,255,.05)));
+    opacity: 0; transition: opacity .3s;
+  }
+  .tech-card:hover { transform: translateY(-6px) scale(1.02); border-color: var(--card-color, var(--c1)); }
+  .tech-card:hover::before { opacity: 1; }
+  .tech-icon {
+    font-size: 2rem; margin-bottom: 10px;
+    display: block;
+    filter: drop-shadow(0 0 8px var(--card-color, var(--c1)));
+    transition: transform .3s;
+  }
+  .tech-card:hover .tech-icon { transform: scale(1.2) rotate(-5deg); }
+  .tech-name {
+    font-size: .7rem; letter-spacing: .1em; text-transform: uppercase;
+    color: rgba(255,255,255,.5); font-family: 'Space Mono', monospace;
+  }
+
+  /* Tech color variants */
+  .tc-kotlin  { --card-color:#7c3aed; --card-accent:rgba(124,58,237,.08); }
+  .tc-android { --card-color:#10b981; --card-accent:rgba(16,185,129,.08); }
+  .tc-fire    { --card-color:#f59e0b; --card-accent:rgba(245,158,11,.08); }
+  .tc-jetpack { --card-color:#00f5ff; --card-accent:rgba(0,245,255,.08); }
+  .tc-react   { --card-color:#38bdf8; --card-accent:rgba(56,189,248,.08); }
+  .tc-flutter { --card-color:#06b6d4; --card-accent:rgba(6,182,212,.08); }
+  .tc-swift   { --card-color:#ef4444; --card-accent:rgba(239,68,68,.08); }
+  .tc-python  { --card-color:#fbbf24; --card-accent:rgba(251,191,36,.08); }
+  .tc-java    { --card-color:#f97316; --card-accent:rgba(249,115,22,.08); }
+  .tc-js      { --card-color:#eab308; --card-accent:rgba(234,179,8,.08); }
+  .tc-aws     { --card-color:#ff9900; --card-accent:rgba(255,153,0,.08); }
+  .tc-cyber   { --card-color:#ff00aa; --card-accent:rgba(255,0,170,.08); }
+  .tc-ml      { --card-color:#a78bfa; --card-accent:rgba(167,139,250,.08); }
+  .tc-git     { --card-color:#f1502f; --card-accent:rgba(241,80,47,.08); }
+  .tc-linux   { --card-color:#fde047; --card-accent:rgba(253,224,71,.08); }
+  .tc-kotlin2 { --card-color:#ec4899; --card-accent:rgba(236,72,153,.08); }
+  .tc-iot     { --card-color:#34d399; --card-accent:rgba(52,211,153,.08); }
+  .tc-crypto  { --card-color:#fb923c; --card-accent:rgba(251,146,60,.08); }
+
+  /* ── CERTS ── */
+  .certs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+  }
+  .cert-card {
+    background: var(--glass);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    text-decoration: none;
+    display: flex; flex-direction: column; gap: 12px;
+    transition: all .4s;
+    position: relative; overflow: hidden;
+  }
+  .cert-card::after {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--c1), var(--c2), var(--c3));
+    transform: scaleX(0); transition: transform .4s;
+  }
+  .cert-card:hover { transform: translateY(-8px); border-color: rgba(0,245,255,.2); }
+  .cert-card:hover::after { transform: scaleX(1); }
+  .cert-badge-row { display: flex; align-items: center; gap: 12px; }
+  .cert-badge {
+    width: 44px; height: 44px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem;
+    background: linear-gradient(135deg, var(--badge-a), var(--badge-b));
+    flex-shrink: 0;
+  }
+  .cert-type {
+    font-family: 'Space Mono', monospace;
+    font-size: .65rem; letter-spacing: .15em; text-transform: uppercase;
+    color: var(--cert-color, var(--c1));
+    background: rgba(0,245,255,.08);
+    border: 1px solid rgba(0,245,255,.15);
+    border-radius: 4px;
+    padding: 3px 8px;
+  }
+  .cert-name {
+    font-size: 1.1rem; font-weight: 700; color: #fff;
+  }
+  .cert-issuer {
+    font-size: .75rem; color: rgba(255,255,255,.35);
+    font-family: 'Space Mono', monospace;
+  }
+  .cert-arrow {
+    margin-top: auto; font-size: .7rem; letter-spacing: .1em;
+    color: rgba(255,255,255,.25);
+    display: flex; align-items: center; gap: 6px;
+    transition: color .3s, gap .3s;
+  }
+  .cert-card:hover .cert-arrow { color: var(--c1); gap: 10px; }
+
+  /* ── SOCIAL ── */
+  .social-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
+  }
+  .social-card {
+    background: var(--glass);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px 20px;
+    text-decoration: none; color: inherit;
+    display: flex; align-items: center; gap: 16px;
+    transition: all .3s;
+  }
+  .social-card:hover { transform: translateY(-4px) scale(1.02); border-color: var(--social-color); }
+  .social-icon {
+    width: 44px; height: 44px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem;
+    background: linear-gradient(135deg, var(--social-color), transparent);
+    border: 1px solid var(--social-color);
+    flex-shrink: 0;
+    box-shadow: 0 0 20px color-mix(in srgb, var(--social-color) 20%, transparent);
+    transition: box-shadow .3s;
+  }
+  .social-card:hover .social-icon {
+    box-shadow: 0 0 30px color-mix(in srgb, var(--social-color) 40%, transparent);
+  }
+  .social-label {
+    font-size: .65rem; letter-spacing: .15em; text-transform: uppercase;
+    color: rgba(255,255,255,.3); font-family: 'Space Mono', monospace;
+    margin-bottom: 2px;
+  }
+  .social-name { font-size: .95rem; font-weight: 600; color: rgba(255,255,255,.8); }
+
+  /* ── CONTACT ── */
+  .contact-section {
+    background: linear-gradient(135deg, rgba(0,245,255,.04), rgba(255,0,170,.04));
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 80px 60px;
+    text-align: center;
+    position: relative; overflow: hidden;
+  }
+  .contact-section::before {
+    content: '';
+    position: absolute; top: -60px; left: 50%; transform: translateX(-50%);
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(0,245,255,.08), transparent 70%);
+    pointer-events: none;
+  }
+  .contact-title {
+    font-size: clamp(2rem, 4vw, 3.5rem);
+    font-weight: 800; color: #fff; margin-bottom: 16px;
+  }
+  .contact-sub { color: rgba(255,255,255,.45); margin-bottom: 40px; font-size: 1rem; }
+  .contact-btns { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 40px 0;
+    text-align: center;
+  }
+  .footer-inner {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 16px;
+  }
+  .footer-logo {
+    font-family: 'Space Mono', monospace;
+    font-size: .75rem; letter-spacing: .2em;
+    color: rgba(255,255,255,.2);
+  }
+  .footer-copy {
+    font-size: .7rem; color: rgba(255,255,255,.2);
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* ── SCROLL REVEAL ── */
+  .reveal {
+    opacity: 0; transform: translateY(30px);
+    transition: opacity .7s ease, transform .7s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--c3); border-radius: 2px; }
+
+  @media (max-width: 768px) {
+    .hero-inner { grid-template-columns: 1fr; text-align: center; }
+    .hero-visual { display: none; }
+    .hero-stats { justify-content: center; }
+    .hero-cta { justify-content: center; }
+    nav { padding: 16px 20px; }
+    .nav-links { display: none; }
+    .contact-section { padding: 60px 30px; }
+    .footer-inner { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Custom Cursor -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- Canvas Background -->
+<canvas id="bg-canvas"></canvas>
+<div class="aurora"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">MKA // BKK</div>
+  <ul class="nav-links">
+    <li><a href="#stack">Stack</a></li>
+    <li><a href="#certs">Certs</a></li>
+    <li><a href="#social">Social</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-inner">
+      <div class="hero-content">
+        <div class="hero-tag">Android Developer · Available</div>
+        <h1 class="hero-name">
+          <span class="line1">MOE KYAW</span>
+          <span class="line2">AUNG</span>
+        </h1>
+        <p class="hero-sub">မိုးကျော်အောင် · Tachileik, Myanmar</p>
+        <p class="hero-desc">
+          Building fast, stable, beautiful Android apps. From Jetpack Compose UI to Firebase backends — crafting mobile experiences that users love.
+        </p>
+        <div class="hero-stats">
+          <div class="stat-item">
+            <div class="stat-num">2+</div>
+            <div class="stat-label">Years</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-num">40+</div>
+            <div class="stat-label">Certs</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-num">15+</div>
+            <div class="stat-label">Skills</div>
+          </div>
+        </div>
+        <div class="hero-cta">
+          <a href="https://github.com/Moekyawaung" class="btn btn-primary" target="_blank">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+            GitHub
+          </a>
+          <a href="mailto:moekyawaung@fastmail.com" class="btn btn-secondary">
+            ✉ Contact Me
+          </a>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <div class="avatar-wrap">
+          <div class="avatar-ring3"></div>
+          <div class="avatar-ring2"></div>
+          <div class="avatar-ring"></div>
+          <img src="https://0.gravatar.com/avatar/a2dae9a29fbf7c72552047efc744be54a018938aacd9009e7500f93d72eb0f2e?size=400" alt="Moe Kyaw Aung" class="avatar-img">
+          <div class="avatar-badge">🚀 Available for Hire</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TECH STACK -->
+<section id="stack">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">01 // Tech Stack</div>
+      <h2 class="section-title">Tools & <span>Technologies</span></h2>
+    </div>
+    <div class="tech-grid">
+      <div class="tech-card tc-kotlin reveal"><span class="tech-icon">🟣</span><div class="tech-name">Kotlin</div></div>
+      <div class="tech-card tc-android reveal"><span class="tech-icon">🤖</span><div class="tech-name">Android</div></div>
+      <div class="tech-card tc-fire reveal"><span class="tech-icon">🔥</span><div class="tech-name">Firebase</div></div>
+      <div class="tech-card tc-jetpack reveal"><span class="tech-icon">🧩</span><div class="tech-name">Jetpack</div></div>
+      <div class="tech-card tc-react reveal"><span class="tech-icon">⚛️</span><div class="tech-name">React</div></div>
+      <div class="tech-card tc-flutter reveal"><span class="tech-icon">🐦</span><div class="tech-name">Flutter</div></div>
+      <div class="tech-card tc-swift reveal"><span class="tech-icon">🍎</span><div class="tech-name">Swift</div></div>
+      <div class="tech-card tc-python reveal"><span class="tech-icon">🐍</span><div class="tech-name">Python</div></div>
+      <div class="tech-card tc-java reveal"><span class="tech-icon">☕</span><div class="tech-name">Java</div></div>
+      <div class="tech-card tc-js reveal"><span class="tech-icon">🕸️</span><div class="tech-name">JavaScript</div></div>
+      <div class="tech-card tc-aws reveal"><span class="tech-icon">☁️</span><div class="tech-name">AWS</div></div>
+      <div class="tech-card tc-cyber reveal"><span class="tech-icon">🔐</span><div class="tech-name">Cyber Sec</div></div>
+      <div class="tech-card tc-ml reveal"><span class="tech-icon">🧠</span><div class="tech-name">ML / AI</div></div>
+      <div class="tech-card tc-git reveal"><span class="tech-icon">📦</span><div class="tech-name">Git</div></div>
+      <div class="tech-card tc-linux reveal"><span class="tech-icon">🐧</span><div class="tech-name">Linux</div></div>
+      <div class="tech-card tc-crypto reveal"><span class="tech-icon">🔑</span><div class="tech-name">Crypto</div></div>
+      <div class="tech-card tc-iot reveal"><span class="tech-icon">📡</span><div class="tech-name">IoT</div></div>
+      <div class="tech-card tc-kotlin2 reveal"><span class="tech-icon">📊</span><div class="tech-name">Big Data</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- CERTS -->
+<section id="certs">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">02 // Certifications</div>
+      <h2 class="section-title">40+ Certified <span>Skills</span></h2>
+    </div>
+    <div class="certs-grid">
+      <a href="https://storage.googleapis.com/programminghub/certificate%2F1739833075958.jpg" class="cert-card reveal" target="_blank">
+        <div class="cert-badge-row">
+          <div class="cert-badge" style="--badge-a:#7c3aed;--badge-b:#a78bfa">🟣</div>
+          <span class="cert-type" style="--cert-color:#a78bfa;background:rgba(124,58,237,.1);border-color:rgba(124,58,237,.2)">Mobile</span>
+        </div>
+        <div class="cert-name">Kotlin for Android</div>
+        <div class="cert-issuer">Google Dev Launchpad</div>
+        <div class="cert-arrow">View Certificate →</div>
+      </a>
+      <a href="https://storage.googleapis.com/programminghub/certificate%2F1739832041295.jpg" class="cert-card reveal" target="_blank">
+        <div class="cert-badge-row">
+          <div class="cert-badge" style="--badge-a:#f59e0b;--badge-b:#fbbf24">🔥</div>
+          <span class="cert-type" style="--cert-color:#fbbf24;background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.2)">Backend</span>
+        </div>
+        <div class="cert-name">Firebase</div>
+        <div class="cert-issuer">Google Dev Launchpad</div>
+        <div class="cert-arrow">View Certificate →</div>
+      </a>
+      <a href="https://storage.googleapis.com/programminghub/certificate%2F1739898444003.jpg" class="cert-card reveal" target="_blank">
+        <div class="cert-badge-row">
+          <div class="cert-badge" style="--badge-a:#10b981;--badge-b:#34d399">🧠</div>
+          <span class="cert-type" style="--cert-color:#34d399;background:rgba(16,185,129,.1);border-color:rgba(16,185,129,.2)">AI / ML</span>
+        </div>
+        <div class="cert-name">Machine Learning</div>
+        <div class="cert-issuer">Google Dev Launchpad</div>
+        <div class="cert-arrow">View Certificate →</div>
+      </a>
+      <a href="https://storage.googleapis.com/programminghub/certificate%2F1739872038601.jpg" class="cert-card reveal" target="_blank">
+        <div class="cert-badge-row">
+          <div class="cert-badge" style="--badge-a:#6366f1;--badge-b:#a78bfa">🤖</div>
+          <span class="cert-type" style="--cert-color:#a78bfa;background:rgba(99,102,241,.1);border-color:rgba(99,102,241,.2)">AI / ML</span>
+        </div>
+        <div class="cert-name">Artificial Intelligence</div>
+        <div class="cert-issuer">Google Dev Launchpad</div>
+        <div class="cert-arrow">View Certificate →</div>
+      </a>
+      <a href="https://storage.googleapis.com/programminghub/certificate%2F1719559807330.jpg" class="cert-card reveal" target="_blank">
+        <div class="cert-badge-row">
+          <div class="cert-badge" style="--badge-a:#ff00aa;--badge-b:#f43f5e">🔐</div>
+          <span class="cert-type" style="--cert-color:#f43f5e;background:rgba(255,0,170,.1);border-color:rgba(255,0,170,.2)">Security</span>
+        </div>
+        <div class="cert-name">Cyber Security</div>
+        <div class="cert-issuer">Google Dev Launchpad</div>
+        <div class="cert-arrow">View Certificate →</div>
+      </a>
+      <a href="https://storage.googleapis.com/programminghub/certificate%2F1739837560681.jpg" class="cert-card reveal" target="_blank">
+        <div class="cert-badge-row">
+          <div class="cert-badge" style="--badge-a:#ef4444;--badge-b:#f97316">⚡</div>
+          <span class="cert-type" style="--cert-color:#f97316;background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.2)">Security</span>
+        </div>
+        <div class="cert-name">Ethical Hacking</div>
+        <div class="cert-issuer">Google Dev Launchpad</div>
+        <div class="cert-arrow">View Certificate →</div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- SOCIAL -->
+<section id="social">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">03 // Online Presence</div>
+      <h2 class="section-title">Find Me <span>Online</span></h2>
+    </div>
+    <div class="social-grid">
+      <a href="https://github.com/Moekyawaung" class="social-card reveal" target="_blank" style="--social-color:#e2e8f0">
+        <div class="social-icon">🐙</div>
+        <div><div class="social-label">GitHub</div><div class="social-name">Moekyawaung</div></div>
+      </a>
+      <a href="https://www.linkedin.com/in/moe-kyaw-aung-2653093a1" class="social-card reveal" target="_blank" style="--social-color:#0ea5e9">
+        <div class="social-icon">💼</div>
+        <div><div class="social-label">LinkedIn</div><div class="social-name">moe-kyaw-aung</div></div>
+      </a>
+      <a href="https://bsky.app/profile/moekyawaung96.bsky.social" class="social-card reveal" target="_blank" style="--social-color:#38bdf8">
+        <div class="social-icon">🦋</div>
+        <div><div class="social-label">Bluesky</div><div class="social-name">moekyawaung96</div></div>
+      </a>
+      <a href="https://tiktok.com/@moelay262411" class="social-card reveal" target="_blank" style="--social-color:#ff0050">
+        <div class="social-icon">🎵</div>
+        <div><div class="social-label">TikTok</div><div class="social-name">@moelay262411</div></div>
+      </a>
+      <a href="https://www.youtube.com/channel/UCdGC3lLlIPnb2VIL_qS65OQ" class="social-card reveal" target="_blank" style="--social-color:#ef4444">
+        <div class="social-icon">▶️</div>
+        <div><div class="social-label">YouTube</div><div class="social-name">Channel</div></div>
+      </a>
+      <a href="https://gravatar.com/moekyawaung2026" class="social-card reveal" target="_blank" style="--social-color:#10b981">
+        <div class="social-icon">🌐</div>
+        <div><div class="social-label">Gravatar</div><div class="social-name">moekyawaung2026</div></div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="container">
+    <div class="contact-section reveal">
+      <div class="section-label" style="margin-bottom:16px">04 // Contact</div>
+      <h2 class="contact-title">Let's Build Together</h2>
+      <p class="contact-sub">Android Developer · Tachileik, Myanmar · GMT+07 · Available for Hire</p>
+      <div class="contact-btns">
+        <a href="mailto:moekyawaung@fastmail.com" class="btn btn-primary">📧 Email Me</a>
+        <a href="tel:+959666000050" class="btn btn-secondary">📞 +95 9666000050</a>
+        <a href="https://github.com/Moekyawaung" class="btn btn-secondary" target="_blank">🐙 GitHub</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="container">
+    <div class="footer-inner">
+      <div class="footer-logo">MKA // ANDROID DEV // 2026</div>
+      <div class="footer-copy">© 2026 · MOE KYAW AUNG · TACHILEIK, MYANMAR</div>
+    </div>
+  </div>
+</footer>
+
+<script>
+// ── CURSOR ──
+const cur = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let mx = 0, my = 0, rx = 0, ry = 0;
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+(function animCursor() {
+  cur.style.left = mx + 'px'; cur.style.top = my + 'px';
+  rx += (mx - rx) * .12; ry += (my - ry) * .12;
+  ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
+  requestAnimationFrame(animCursor);
+})();
+document.querySelectorAll('a,.btn,.tech-card,.cert-card,.social-card').forEach(el => {
+  el.addEventListener('mouseenter', () => { cur.style.transform = 'translate(-50%,-50%) scale(2)'; ring.style.width = '60px'; ring.style.height = '60px'; });
+  el.addEventListener('mouseleave', () => { cur.style.transform = 'translate(-50%,-50%) scale(1)'; ring.style.width = '40px'; ring.style.height = '40px'; });
+});
+
+// ── PARTICLE CANVAS ──
+const canvas = document.getElementById('bg-canvas');
+const ctx = canvas.getContext('2d');
+let W, H, particles = [];
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', () => { resize(); initParticles(); });
+
+const colors = ['#00f5ff', '#ff00aa', '#7c3aed', '#f59e0b', '#10b981', '#38bdf8', '#a78bfa'];
+
+function initParticles() {
+  particles = [];
+  const count = Math.floor((W * H) / 18000);
+  for (let i = 0; i < count; i++) {
+    particles.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: Math.random() * 1.5 + .3,
+      vx: (Math.random() - .5) * .3,
+      vy: (Math.random() - .5) * .3,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      alpha: Math.random() * .6 + .1,
+      pulse: Math.random() * Math.PI * 2,
+    });
+  }
+}
+initParticles();
+
+let mouseX = W/2, mouseY = H/2;
+document.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; });
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+
+  // Connection lines
+  for (let i = 0; i < particles.length; i++) {
+    for (let j = i+1; j < particles.length; j++) {
+      const dx = particles[i].x - particles[j].x;
+      const dy = particles[i].y - particles[j].y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist < 100) {
+        ctx.beginPath();
+        ctx.strokeStyle = `rgba(0,245,255,${.04 * (1 - dist/100)})`;
+        ctx.lineWidth = .5;
+        ctx.moveTo(particles[i].x, particles[i].y);
+        ctx.lineTo(particles[j].x, particles[j].y);
+        ctx.stroke();
+      }
+    }
+  }
+
+  // Particles
+  particles.forEach(p => {
+    p.pulse += .02;
+    const alpha = p.alpha * (.8 + .2 * Math.sin(p.pulse));
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = alpha;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // Mouse attraction
+    const mdx = mouseX - p.x;
+    const mdy = mouseY - p.y;
+    const mdist = Math.sqrt(mdx*mdx + mdy*mdy);
+    if (mdist < 150) {
+      p.vx += mdx / mdist * .02;
+      p.vy += mdy / mdist * .02;
+    }
+
+    p.vx *= .99; p.vy *= .99;
+    p.x += p.vx; p.y += p.vy;
+
+    if (p.x < 0) p.x = W;
+    if (p.x > W) p.x = 0;
+    if (p.y < 0) p.y = H;
+    if (p.y > H) p.y = 0;
+  });
+
+  requestAnimationFrame(draw);
+}
+draw();
+
+// ── SCROLL REVEAL ──
+const reveals = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach((e, i) => {
+    if (e.isIntersecting) {
+      setTimeout(() => e.target.classList.add('visible'), i * 60);
+    }
+  });
+}, { threshold: .1 });
+reveals.forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
